@@ -39,6 +39,12 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .realms{display:flex;justify-content:center;gap:30px;padding:10px 0 2px}
 .realm{font-family:var(--serif);font-size:16px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);padding:6px 2px;position:relative}
 .realm.on{color:var(--ink)}
+.filters{display:flex;gap:6px;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:10px 12px 0}
+.filters::-webkit-scrollbar{display:none}
+.filters .chip{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;font-size:12.5px}
+.filters .chip i{width:7px;height:7px;border-radius:50%}
+.gnode.dim .ring{border-color:rgba(255,255,255,.3);background:#07090c}
+.gnode.dim .ring::after{display:none}
 .realm.on::after{content:"";position:absolute;left:8%;right:8%;bottom:-1px;height:1px;background:var(--ink);box-shadow:0 0 8px #fff}
 #importBanner{display:none;margin:8px 18px 0;padding:10px 14px;border-radius:14px;border:1px dashed rgba(255,255,255,.3);font-size:13.5px;color:#d9d3c7;text-align:center}
 #importBanner b{color:#fff}
@@ -175,6 +181,7 @@ input.search{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;bor
   <div class="next" id="nextMs"></div>
   <button id="importBanner">Fish pictures and maps aren't on this phone yet. <b>Tap to import the images .zip</b></button>
   <div class="realms" id="realms"></div>
+  <div class="filters" id="filters"></div>
   <div id="mapSlot"></div>
   <div class="divider"><svg viewBox="0 0 30 12"><path d="M15 1 L20 6 L15 11 L10 6 Z" fill="none" stroke="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><path d="M2 6h5M23 6h5" stroke="currentColor"/></svg></div>
   <div id="list"></div>
@@ -297,7 +304,7 @@ const EDGES={
 
 /* ---------------- state ---------------- */
 const LS="reelbug.v1";
-let st={caught:[],missing:false,realm:"pharloom",sel:{pharloom:"moss",sea:"bay"}};
+let st={caught:[],missing:false,filter:"all",realm:"pharloom",sel:{pharloom:"moss",sea:"bay"}};
 try{Object.assign(st,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
 let caught=new Set(st.caught);
 const save=()=>{st.caught=[...caught];try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
@@ -359,7 +366,7 @@ function renderGraph(){
     :P(6.5,"rgba(236,230,218,.62)")+P(3.6,"#0a0d12")+P(1.2,"rgba(236,230,218,.5)",'data-d="4 4" stroke-linecap="butt"')}</g></svg>`;
   PLACES.filter(p=>p.realm===r).forEach(p=>{
     const {t,c}=counts(p);
-    const n=el("div","gnode"+(p.id===st.sel[r]?" sel":"")+(c===t?" done":""),`<div class="ring"></div><div class="hit"></div><button class="glbl">${c}/${t} fish</button>`);
+    const n=el("div","gnode"+(p.id===st.sel[r]?" sel":"")+(c===t?" done":"")+(fcount(p).t?"":" dim"),`<div class="ring"></div><div class="hit"></div><button class="glbl">${flabel(p)} fish</button>`);
     n._g=GRAPH[p.id];n.querySelector(".glbl").onclick=e=>{e.stopPropagation();if(!gMoved)travel(p)};
     n.onclick=()=>{if(gMoved)return;if(st.sel[r]===p.id)travel(p);else select(p.id)};
     graph.appendChild(n);
@@ -465,8 +472,8 @@ function renderPins(){
     const n=el("div","pin"+(done?" done":""),`<div class="ring">${i+1}</div><div class="hit"></div>`);
     n._x=s.x;n._y=s.y;n.onclick=()=>{const t=$("#spot"+i);t&&t.scrollIntoView({behavior:"smooth",block:"start"})};pinsEl.appendChild(n)});
   /* other places appear as you pan close to them; tap to go there */
-  PLACES.filter(q=>q.realm===curPlace.realm&&q!==curPlace).forEach(q=>{const {t,c}=counts(q);
-    const b=el("div","pbadge"+(c===t?" done":""),`<button>${q.name}<b>${c}/${t}</b></button>`);
+  PLACES.filter(q=>q.realm===curPlace.realm&&q!==curPlace&&fcount(q).t>0).forEach(q=>{const {t,c}=counts(q);
+    const b=el("div","pbadge"+(c===t?" done":""),`<button>${q.name}<b>${flabel(q)}</b></button>`);
     b._x=q.x;b._y=q.y;b._badge=1;b.querySelector("button").onclick=()=>hopTo(q);pinsEl.appendChild(b)});
   draw();
 }
@@ -506,15 +513,25 @@ window.visualViewport&&visualViewport.addEventListener("resize",placeWrap);
 
 /* ---------------- lists & cards ---------------- */
 function counts(p){let t=0,c=0;p.spots.forEach(s=>s.fish.forEach(n=>{t++;if(caught.has(n))c++}));return{t,c}}
+/* fish-type filter: all / standard / lava / lifeblood / missing */
+const match=n=>{const f=st.filter||"all";return f==="all"||(f==="miss"?!caught.has(n):FISH[n][1]===f)};
+function fcount(p){let t=0,c=0;p.spots.forEach(s=>s.fish.forEach(n=>{if(match(n)){t++;if(caught.has(n))c++}}));return{t,c}}
+const flabel=p=>{const {t,c}=fcount(p);return st.filter==="miss"?`${t} left`:`${c}/${t}`};
+function renderFilters(){
+  const box=$("#filters");box.innerHTML="";
+  [["all","All"],["std","Standard"],["lava","Lava"],["life","Lifeblood"],["miss","Missing"]].forEach(([k,lab])=>{
+    const c=el("button","chip"+((st.filter||"all")===k?" on":""),(LURE[k]?`<i style="background:var(${LURE[k][1]})"></i>`:"")+lab);
+    c.onclick=()=>{st.filter=k;save();renderFilters();renderList();renderGraph();if(curPlace){renderPlaceSheet();renderPins()}};box.appendChild(c)});
+}
 function renderRealms(){
   const box=$("#realms");box.innerHTML="";
   for(const k of ["pharloom","sea"]){const b=el("button","realm"+(st.realm===k?" on":""),REALMS[k].name);b.onclick=()=>switchRealm(k);box.appendChild(b)}
 }
 function renderList(){
   const L=$("#list");L.innerHTML="";
-  PLACES.filter(p=>p.realm===st.realm).forEach(p=>{
+  PLACES.filter(p=>p.realm===st.realm&&fcount(p).t>0).forEach(p=>{
     const {t,c}=counts(p);
-    const b=el("button","place"+(p.id===st.sel[st.realm]?" sel":"")+(c===t?" full":""),`<span class="nm">${p.name}</span><span class="pc">${c}/${t}</span>`);
+    const b=el("button","place"+(p.id===st.sel[st.realm]?" sel":"")+(c===t?" full":""),`<span class="nm">${p.name}</span><span class="pc">${flabel(p)}</span>`);
     b.id="pl-"+p.id;b.onclick=()=>{if(st.sel[st.realm]===p.id)travel(p);else select(p.id)};L.appendChild(b)});
   const p=PLACES.find(q=>q.id===st.sel[st.realm]);if(p){const {t,c}=counts(p);$("#dockName").textContent=p.name;$("#dockCount").textContent=`${c} of ${t} fish caught`}
 }
@@ -532,13 +549,14 @@ function fishCard(n,showPlace){
 function renderPlaceSheet(){
   const p=curPlace;if(!p)return;const {t,c}=counts(p);
   $("#psSub").textContent=`${REALMS[p.realm].name} · ${c} of ${t} caught`;$("#psTitle").textContent=p.name;
-  const L=PLACES.filter(q=>q.realm===p.realm),i=L.indexOf(p),pv=L[(i-1+L.length)%L.length],nx=L[(i+1)%L.length];
+  const L=PLACES.filter(q=>q.realm===p.realm&&(q===p||fcount(q).t>0)),i=L.indexOf(p),pv=L[(i-1+L.length)%L.length],nx=L[(i+1)%L.length];
   $("#hopPrev").textContent="‹ "+pv.name;$("#hopNext").textContent=nx.name+" ›";
   const B=$("#psBody");B.innerHTML="";
   p.spots.forEach((s,i)=>{
+    const fl=s.fish.filter(match);if(!fl.length)return;
     const lures=[...new Set(s.fish.map(n=>FISH[n][1]))].map(l=>`<span style="display:inline-flex;align-items:center;gap:5px;font:12.5px var(--sans);color:var(--muted)"><i style="width:7px;height:7px;border-radius:50%;background:var(${LURE[l][1]})"></i>${LURE[l][0]}</span>`).join(" ");
     const sec=el("div","spot",`<h3><span class="no">${i+1}</span>${s.name}</h3><p>${s.dir}<br>${lures}</p>`);sec.id="spot"+i;
-    const g=el("div","grid");s.fish.forEach(n=>{const f=fishCard(n);f.onclick=()=>toggle(n);g.appendChild(f)});
+    const g=el("div","grid");fl.forEach(n=>{const f=fishCard(n);f.onclick=()=>toggle(n);g.appendChild(f)});
     sec.appendChild(g);B.appendChild(sec)});
 }
 let lureFilter="all";
@@ -551,7 +569,7 @@ function renderAllSheet(){
     if(q&&!(name.toLowerCase().includes(q)||pl.toLowerCase().includes(q)||String(n)===q))continue;
     const f=fishCard(n,true);f.classList.remove("hide");f.onclick=()=>goToFish(n);G.appendChild(f)}
 }
-function renderAll(){renderProgress();renderRealms();renderList();renderGraph();if(curPlace){renderWorld();renderPins();renderPlaceSheet()}if($("#allSheet").classList.contains("open"))renderAllSheet()}
+function renderAll(){renderProgress();renderRealms();renderFilters();renderList();renderGraph();if(curPlace){renderWorld();renderPins();renderPlaceSheet()}if($("#allSheet").classList.contains("open"))renderAllSheet()}
 
 /* ---------------- actions ---------------- */
 function select(id){
@@ -575,7 +593,7 @@ function travel(p,hlFish){
 }
 /* jump to the previous / next place without leaving the map */
 function hop(dir){
-  if(!curPlace)return;const L=PLACES.filter(q=>q.realm===curPlace.realm);hopTo(L[(L.indexOf(curPlace)+dir+L.length)%L.length]);
+  if(!curPlace)return;const L=PLACES.filter(q=>q.realm===curPlace.realm&&(q===curPlace||fcount(q).t>0));hopTo(L[(L.indexOf(curPlace)+dir+L.length)%L.length]);
 }
 function hopTo(p){curPlace=p;st.sel[p.realm]=p.id;save();renderPlaceSheet();renderPins();$("#psBody").scrollTop=0;flyTo(placeZoom(p),850)}
 $("#hopPrev").onclick=()=>hop(-1);$("#hopNext").onclick=()=>hop(1);
