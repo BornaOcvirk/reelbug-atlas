@@ -56,7 +56,8 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .gnode{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}
 #graph{touch-action:none}
 .gnode .ring{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;border:2.6px solid #fff;background:#07090c;box-shadow:0 0 8px rgba(0,0,0,.9);transition:transform .25s,box-shadow .25s}
-.gnode.done .ring{background:#fff}
+.gnode.done .ring{background:#fff;display:grid;place-items:center}
+.gnode.done .ring::after{content:"";width:9px;height:5px;border:2.4px solid #06080b;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .gnode .hit{position:absolute;left:-24px;top:-24px;width:48px;height:48px}
 .gnode.sel .ring{transform:scale(1.3);box-shadow:0 0 0 5px rgba(255,255,255,.14),0 0 24px rgba(255,255,255,.75)}
 .gnode.sel::before,.gnode.sel::after{content:"◆";position:absolute;top:-9px;font-size:12px;color:#fff;text-shadow:0 0 8px #fff}
@@ -70,6 +71,7 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .pin{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto}
 .pin .ring{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:2.6px solid #fff;background:rgba(8,11,16,.85);display:grid;place-items:center;font:700 14px var(--sans);color:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.12),0 0 18px rgba(0,0,0,.9)}
 .pin.done .ring{background:#fff;color:#111}
+.pin.done .ring::after{content:"✓";position:absolute;right:-7px;top:-7px;width:17px;height:17px;border-radius:50%;background:#5fbf8b;color:#06080b;font:800 11px var(--sans);display:grid;place-items:center}
 .pin .hit{position:absolute;left:-26px;top:-26px;width:52px;height:52px}
 .maphint{position:absolute;left:20px;right:20px;top:40%;text-align:center;font-size:14px;color:var(--muted);pointer-events:none}
 /* travel top bar */
@@ -87,6 +89,7 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .place{display:flex;align-items:center;justify-content:center;position:relative;height:48px;font-family:var(--serif);font-size:21px;color:#d9d3c7;width:100%}
 .place .pc{position:absolute;right:24px;font:13px var(--sans);color:var(--muted)}
 .place.full .pc{color:var(--std)}
+.place.full .pc::after{content:" ✓"}
 .place.sel{color:#fff;background:linear-gradient(90deg,transparent,rgba(255,255,255,.09) 25%,rgba(255,255,255,.09) 75%,transparent)}
 .place.sel .nm::before,.place.sel .nm::after{content:"◆";font-size:11px;margin:0 14px;vertical-align:3px;text-shadow:0 0 8px #fff}
 #dock{flex:none;display:flex;align-items:center;gap:12px;padding:12px 16px calc(var(--sb) + 12px);border-top:1px solid var(--faint);background:#0a0d12}
@@ -101,6 +104,9 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .grab{padding:10px 18px 6px;touch-action:none}
 .grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 10px}
 .shead{display:flex;align-items:flex-end;gap:10px}
+.hop{display:flex;justify-content:space-between;gap:10px;margin:0 0 10px}
+.hop button{max-width:49%;padding:8px 13px;border-radius:18px;border:1px solid var(--faint);background:rgba(255,255,255,.05);font-size:14px;color:#d9d3c7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hop button:active{background:rgba(255,255,255,.15)}
 .shead h2{margin:0;font-family:var(--serif);font-weight:400;font-size:28px;line-height:1.1}
 .shead .sub{font-size:12px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
 .shead .x{margin-left:auto}
@@ -184,6 +190,7 @@ input.search{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;bor
 
 <section class="sheet" id="placeSheet">
   <div class="grab" data-close="place">
+    <div class="hop"><button id="hopPrev"></button><button id="hopNext"></button></div>
     <div class="shead"><div><div class="sub" id="psSub"></div><h2 id="psTitle"></h2></div><button class="ibtn x" data-x="place" aria-label="Close">✕</button></div>
   </div>
   <div class="sbody" id="psBody"></div>
@@ -511,6 +518,8 @@ function fishCard(n,showPlace){
 function renderPlaceSheet(){
   const p=curPlace;if(!p)return;const {t,c}=counts(p);
   $("#psSub").textContent=`${REALMS[p.realm].name} · ${c} of ${t} caught`;$("#psTitle").textContent=p.name;
+  const L=PLACES.filter(q=>q.realm===p.realm),i=L.indexOf(p),pv=L[(i-1+L.length)%L.length],nx=L[(i+1)%L.length];
+  $("#hopPrev").textContent="‹ "+pv.name;$("#hopNext").textContent=nx.name+" ›";
   const B=$("#psBody");B.innerHTML="";
   p.spots.forEach((s,i)=>{
     const lures=[...new Set(s.fish.map(n=>FISH[n][1]))].map(l=>`<span style="display:inline-flex;align-items:center;gap:5px;font:12.5px var(--sans);color:var(--muted)"><i style="width:7px;height:7px;border-radius:50%;background:var(${LURE[l][1]})"></i>${LURE[l][0]}</span>`).join(" ");
@@ -550,6 +559,12 @@ function travel(p,hlFish){
     if(hlFish)setTimeout(()=>{const f=$(`#psBody .fish[data-n="${hlFish}"]`);if(f){f.scrollIntoView({block:"center",behavior:"smooth"});f.classList.add("hl")}},700);
   });
 }
+/* jump to the previous / next place without leaving the map */
+function hop(dir){
+  if(!curPlace)return;const L=PLACES.filter(q=>q.realm===curPlace.realm),p=L[(L.indexOf(curPlace)+dir+L.length)%L.length];
+  curPlace=p;st.sel[p.realm]=p.id;save();renderPlaceSheet();renderPins();$("#psBody").scrollTop=0;flyTo(placeZoom(p),850);
+}
+$("#hopPrev").onclick=()=>hop(-1);$("#hopNext").onclick=()=>hop(1);
 function leave(){
   if(mode!=="travel")return;mode="home";
   $("#placeSheet").classList.remove("open");$("#topbar").classList.remove("on");
