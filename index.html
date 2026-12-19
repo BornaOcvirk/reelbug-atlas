@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reelbugs">
+<meta name="theme-color" content="#06080b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<title>Reelbug Atlas</title>
+<style>
+:root{
+  --bg:#06080b; --ink:#ece6da; --muted:#8e897f; --faint:rgba(236,230,218,.14);
+  --std:#93d6b4; --lava:#f2a46b; --life:#7fc6f4;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:calc(var(--st) + 6px)}
+/* header */
+header{display:flex;align-items:center;gap:10px;padding:4px 16px 8px}
+.brand{font-family:var(--serif);letter-spacing:.22em;font-size:13px;text-transform:uppercase;color:var(--muted)}
+.count{margin-left:auto;display:flex;align-items:center;gap:8px;font-family:var(--serif)}
+.count b{font-size:22px;font-weight:400}
+.count span{color:var(--muted);font-size:13px}
+.ibtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--faint)}
+.ibtn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.6}
+.bar{height:3px;margin:0 16px 10px;background:var(--faint);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#fff,#cfe9ff);transition:width .5s}
+.next{margin:-4px 16px 10px;font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+/* realm switch */
+.realms{display:flex;justify-content:center;gap:28px;padding:2px 0 10px}
+.realm{font-family:var(--serif);font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:4px 2px;position:relative}
+.realm.on{color:var(--ink)}
+.realm.on::after{content:"";position:absolute;left:10%;right:10%;bottom:-3px;height:1px;background:var(--ink);box-shadow:0 0 8px #fff}
+/* ornament */
+.orn{display:flex;align-items:center;gap:8px;margin:0 22px;color:var(--ink);opacity:.8}
+.orn::before,.orn::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--ink))}
+.orn::after{background:linear-gradient(90deg,var(--ink),transparent)}
+.orn svg{width:30px;height:12px}
+/* map */
+#mapSlot{flex:none;height:42vh;margin:8px 14px}
+#mapWrap{position:fixed;z-index:5;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 50% 50%,#0d1219,#040507);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 40px rgba(0,0,0,.6);
+  transition:top .55s cubic-bezier(.2,.8,.2,1),left .55s cubic-bezier(.2,.8,.2,1),width .55s cubic-bezier(.2,.8,.2,1),height .55s cubic-bezier(.2,.8,.2,1),border-radius .55s}
+#mapWrap.full{border-radius:0}
+#viewport{position:absolute;inset:0;touch-action:none;overflow:hidden}
+#world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#world img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+#world .ph{position:absolute;inset:0;background:
+  linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/80px 80px,
+  linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px) 0 0/80px 80px,#080b10}
+.vign{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 60px 20px rgba(0,0,0,.75);border-radius:inherit}
+#nodes{position:absolute;inset:0;pointer-events:none}
+.node{position:absolute;left:0;top:0;width:0;height:0;pointer-events:auto}
+.node .ring{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.55);box-shadow:0 0 10px rgba(0,0,0,.9);transition:transform .25s}
+.node.done .ring{background:#fff}
+.node .hit{position:absolute;left:-22px;top:-22px;width:44px;height:44px}
+.node .lbl{position:absolute;left:50%;top:-38px;transform:translateX(-50%);white-space:nowrap;font-family:var(--serif);font-size:14px;text-shadow:0 1px 3px #000,0 0 10px #000;opacity:0;transition:opacity .25s}
+.node.sel .ring{transform:scale(1.25);box-shadow:0 0 0 6px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.65)}
+.node.sel .lbl,.noimg .node .lbl{opacity:1}
+.node.sel::before,.node.sel::after{content:"◆";position:absolute;top:-8px;font-size:11px;color:#fff;text-shadow:0 0 8px #fff}
+.node.sel::before{left:-30px}.node.sel::after{left:20px}
+.pin .ring{left:-15px;top:-15px;width:30px;height:30px;display:grid;place-items:center;font:600 13px var(--sans);color:#fff;background:rgba(10,14,20,.85)}
+.pin.done .ring{background:#fff;color:#111}
+.maphint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12px;color:var(--muted);pointer-events:none}
+.mapbtns{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
+.mapbtns button{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);font-size:18px;line-height:1}
+/* place list */
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 calc(var(--sb) + 90px);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 60px),transparent)}
+.place{display:flex;align-items:center;justify-content:center;position:relative;height:44px;font-family:var(--serif);font-size:19px;color:#d9d3c7;width:100%}
+.place .pc{position:absolute;right:22px;font:12px var(--sans);color:var(--muted)}
+.place.full .pc{color:var(--ink)}
+.place.sel{color:#fff;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08) 25%,rgba(255,255,255,.08) 75%,transparent)}
+.place.sel .nm::before,.place.sel .nm::after{content:"◆";font-size:11px;margin:0 14px;vertical-align:3px;text-shadow:0 0 8px #fff}
+#travel{position:fixed;left:50%;bottom:calc(var(--sb) + 18px);transform:translateX(-50%);z-index:4;padding:13px 34px;border-radius:30px;background:#ece6da;color:#0a0a0a;font-family:var(--serif);font-size:17px;letter-spacing:.14em;text-transform:uppercase;box-shadow:0 8px 30px rgba(0,0,0,.6);transition:opacity .3s,transform .3s}
+#travel.off{opacity:0;pointer-events:none;transform:translate(-50%,20px)}
+/* sheet */
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;height:64dvh;background:rgba(10,13,18,.97);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(105%);transition:transform .5s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
+.sheet.open{transform:translateY(0)}
+.sheet.tall{height:calc(100dvh - var(--st) - 40px)}
+.grab{padding:10px 18px 6px;touch-action:none}
+.grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 10px}
+.shead{display:flex;align-items:flex-end;gap:10px}
+.shead h2{margin:0;font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.1}
+.shead .sub{font-size:12px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
+.shead .x{margin-left:auto}
+.sbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(var(--sb) + 30px)}
+.spot{margin:14px 0 22px}
+.spot h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-family:var(--serif);font-weight:400;font-size:19px}
+.spot h3 .no{width:24px;height:24px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font:600 12px var(--sans);flex:none}
+.spot p{margin:0 0 10px 34px;font-size:13.5px;line-height:1.45;color:#b9b3a8}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (min-width:560px){.grid{grid-template-columns:repeat(5,1fr)}}
+.fish{position:relative;border-radius:14px;padding:8px 6px 9px;background:#0f1a20;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);text-align:center;transition:transform .15s,background .3s}
+.fish:active{transform:scale(.96)}
+.fish .im{aspect-ratio:1;display:grid;place-items:center}
+.fish img{width:100%;height:100%;object-fit:contain;filter:grayscale(.85) brightness(.55);transition:filter .35s}
+.fish .ph2{width:64%;aspect-ratio:1;border-radius:50%;border:1.5px dashed rgba(255,255,255,.25);display:grid;place-items:center;font-family:var(--serif);font-size:20px;color:var(--muted)}
+.fish .n{font-size:10px;color:var(--muted);letter-spacing:.12em;margin-top:2px}
+.fish .nm{font-weight:600;font-size:13px;line-height:1.2;margin-top:1px}
+.fish .lu{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--muted);margin-top:3px}
+.fish .lu::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+.fish .ck{position:absolute;right:7px;top:7px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35);display:grid;place-items:center}
+.fish.caught{background:#15262c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.fish.caught img{filter:none}
+.fish.caught .ck{background:#fff;border-color:#fff}
+.fish.caught .ck::after{content:"";width:9px;height:5px;border:2.2px solid #0a0a0a;border-top:0;border-right:0;transform:translate(0,-1px) rotate(-45deg)}
+.fish.hl{animation:hl 1.6s 2}
+@keyframes hl{50%{box-shadow:inset 0 0 0 2px #fff,0 0 18px rgba(255,255,255,.5)}}
+.fish.hide{display:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{padding:6px 12px;border-radius:16px;border:1px solid var(--faint);font-size:13px;color:#cfc9bd}
+.chip.on{background:var(--ink);color:#111;border-color:var(--ink)}
+input.search{width:100%;margin-top:10px;padding:10px 14px;border-radius:12px;border:1px solid var(--faint);background:#0c1116;color:var(--ink);font-size:16px;outline:none}
+.row{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:1px solid rgba(255,255,255,.07);font-size:15px}
+.row small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.4}
+.pbtn{padding:9px 16px;border-radius:18px;background:var(--ink);color:#111;font-weight:600;font-size:14px;white-space:nowrap}
+.pbtn.ghost{background:none;color:var(--ink);border:1px solid var(--faint)}
+.sw{width:50px;height:30px;border-radius:15px;background:#333;position:relative;transition:background .2s;flex:none}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:#5fbf8b}.sw.on::after{transform:translateX(20px)}
+.ms{margin:16px 4px 0;font-size:13px;color:#b9b3a8;line-height:1.7}
+.ms b{color:var(--ink);font-weight:600;display:inline-block;width:28px}
+.ms .got{color:var(--std)}
+#toast{position:fixed;left:50%;top:calc(var(--st) + 14px);transform:translate(-50%,-140%);z-index:30;background:#ece6da;color:#111;padding:12px 18px;border-radius:14px;font-size:14px;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.6);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+#toast.show{transform:translate(-50%,0)}
+#toast b{font-family:var(--serif);font-size:16px;display:block}
+#scrim{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s}
+#scrim.on{opacity:1;pointer-events:auto}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">Reelbug Atlas</div>
+    <div class="count"><b id="cnt">0</b><span>/ 60</span></div>
+    <button class="ibtn" id="btnAll" aria-label="All fish"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+    <button class="ibtn" id="btnSet" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+  </header>
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="next" id="nextMs"></div>
+  <div class="realms" id="realms"></div>
+  <div class="orn"><svg viewBox="0 0 30 12"><path d="M15 1 L20 6 L15 11 L10 6 Z" fill="none" stroke="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><path d="M2 6h5M23 6h5" stroke="currentColor"/></svg></div>
+  <div id="mapSlot"></div>
+  <div class="orn"><svg viewBox="0 0 30 12"><path d="M15 1 L20 6 L15 11 L10 6 Z" fill="none" stroke="currentColor"/><circle cx="15" cy="6" r="1.6" fill="currentColor"/><path d="M2 6h5M23 6h5" stroke="currentColor"/></svg></div>
+  <div id="list"></div>
+</div>
+
+<div id="mapWrap">
+  <div id="viewport">
+    <div id="world"></div>
+    <div id="nodes"></div>
+    <div class="vign"></div>
+    <div class="maphint" id="mapHint"></div>
+    <div class="mapbtns"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
+  </div>
+</div>
+
+<button id="travel" class="off">Travel</button>
+<div id="scrim"></div>
+
+<section class="sheet" id="placeSheet">
+  <div class="grab" data-close="place">
+    <div class="shead"><div><div class="sub" id="psSub"></div><h2 id="psTitle"></h2></div><button class="ibtn x" data-x="place" aria-label="Close">✕</button></div>
+  </div>
+  <div class="sbody" id="psBody"></div>
+</section>
+
+<section class="sheet tall" id="allSheet">
+  <div class="grab" data-close="all">
+    <div class="shead"><div><div class="sub">Collection</div><h2>All Reelbugs</h2></div><button class="ibtn x" data-x="all" aria-label="Close">✕</button></div>
+    <div class="chips" id="lureChips"></div>
+    <input class="search" id="search" placeholder="Search fish or place" autocomplete="off">
+  </div>
+  <div class="sbody"><div class="grid" id="allGrid"></div></div>
+</section>
+
+<section class="sheet tall" id="setSheet">
+  <div class="grab" data-close="set">
+    <div class="shead"><div><div class="sub">Settings</div><h2>Your atlas</h2></div><button class="ibtn x" data-x="set" aria-label="Close">✕</button></div>
+  </div>
+  <div class="sbody">
+    <div class="row"><div>Fish &amp; map pictures<small id="imgStatus">No pictures imported yet.</small></div><button class="pbtn" id="btnImport">Import</button></div>
+    <input type="file" id="file" accept=".zip,application/zip,image/*" multiple hidden>
+    <div class="row"><div>Only show missing fish<small>Hide fish you've already caught.</small></div><button class="sw" id="swMissing" aria-label="Only missing"></button></div>
+    <div class="row"><div>Reset progress<small>Untick all 60 fish.</small></div><button class="pbtn ghost" id="btnReset">Reset</button></div>
+    <div class="row"><div>Remove pictures<small>Delete imported pictures from this phone.</small></div><button class="pbtn ghost" id="btnClearImg">Remove</button></div>
+    <div class="ms" id="msList"></div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.5;margin:18px 4px">Fan-made tracker for Hollow Knight: Silksong – Sea of Sorrow. Not affiliated with Team Cherry. Pictures you import stay on this phone only.</p>
+  </div>
+</section>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- data ---------------- */
+const FISH=[null,
+ ["Spindlefin","std"],["Slig","std"],["Squibble","std"],["Flinnlin","std"],["Sea Criggle","std"],["Salt Urchin","std"],["Cuegong","std"],["Shell Hermit","std"],["Pod Hermit","std"],["Cone Hermit","std"],
+ ["Red Grendis","std"],["Plasmified Squibble","life"],["Watertokk","life"],["Plasmella","life"],["Sorsha","std"],["Lydra","std"],["Laoma","std"],["Sea Gel","std"],["Plasmified Gel","life"],["Plasmamor","life"],
+ ["Grand Sea Gel","std"],["Lady's Veil","std"],["Mosspuggle","std"],["Pendralin","std"],["Chask","std"],["Marrowmunda","lava"],["Borne","lava"],["Chuttle","lava"],["Gem Chuttle","lava"],["Lavaslig","lava"],
+ ["Skurklin","lava"],["Salornia","std"],["Greyleaf","std"],["Raggle","std"],["Squarb","std"],["Ooglig","std"],["Pondpollo","std"],["Splinterswim","std"],["Mandara","std"],["Servitor Lis","std"],
+ ["Gildspindle","std"],["Engel","std"],["Smelg","lava"],["Shardfin","lava"],["Crust Urchin","std"],["Okara-kara","std"],["Mneminite","std"],["Mnemonodite","std"],["Scutter","std"],["Mucklip","std"],
+ ["Squittle","std"],["Morg","std"],["Scradlug","std"],["Golsac","std"],["Spit Squittle","std"],["Gorrag","std"],["Whitewing","std"],["Fleur","std"],["Floonid","std"],["Greenleaf","std"]];
+const LURE={std:["Standard","--std"],lava:["Lava","--lava"],life:["Lifeblood","--life"]};
+const REALMS={
+ pharloom:{name:"Pharloom",map:"pharloom",w:2496,h:1792,zoom:0.62},
+ sea:{name:"Sea of Sorrow",map:"sea",w:1600,h:1270,zoom:0.85}
+};
+const S=(name,x,y,fish,dir)=>({name,x,y,fish,dir});
+const PLACES=[
+ {id:"bay",realm:"sea",name:"Pharloom Bay",x:200,y:430,spots:[S("The waterfront",200,430,[2,3,5],"Cast from the shore next to the submarine landing.")]},
+ {id:"clambite",realm:"sea",name:"Clambite Cove",x:850,y:262,spots:[S("Seaswimmer mooring",850,262,[6,11],"Fish right beside where the submarine moors. Red Grendis can also turn up at The Pillars and near Hatchery Rock.")]},
+ {id:"reef",realm:"sea",name:"Sharpshoal Reef",x:690,y:470,spots:[S("The middle reef",690,470,[8,9,10],"The central waters of the reef hold all three hermits.")]},
+ {id:"pillars",realm:"sea",name:"The Pillars",x:855,y:680,spots:[S("Open sea at the mooring",855,680,[1,7],"Cast into open water from the Seaswimmer's mooring. Spindlefin also appears around Twin Isles.")]},
+ {id:"manor",realm:"sea",name:"Saltbreak Manor",x:575,y:668,spots:[S("The right-hand gazebo",575,668,[4],"Follow the manor's shore to the far-right gazebo and cast into the sea. The locked upstairs room (Bedchamber Key, 36 species) holds the Lifeblood Lure.")]},
+ {id:"gamorga",realm:"sea",name:"Gamorga",x:1338,y:234,spots:[S("Submarine dock",1338,234,[12,13,14],"Surface water at the dock. These three only bite on the Lifeblood Lure.")]},
+ {id:"depths",realm:"sea",name:"Drowned Depths",x:760,y:1010,spots:[
+   S("The upper kelp caves",708,904,[15,16,17,18,19,20],"Upper waters and kelp chambers near the landing. Standard lure for Sorsha, Lydra, Laoma and Sea Gel; Lifeblood Lure for Plasmified Gel and Plasmamor."),
+   S("The deepest pool",835,1212,[21,22],"The large pool at the very bottom, on the standard lure. Using the Lifeblood Lure here calls the secret boss Plasmidia instead.")]},
+ {id:"moss",realm:"pharloom",name:"Moss Grotto",x:330,y:1392,spots:[S("The bottom-left pool",330,1392,[23,24,25],"The lake in the south-west room. Chask bites here on the standard lure (its lava spots need the Lava Lure).")]},
+ {id:"weave",realm:"pharloom",name:"Weavenest Atla",x:649,y:1436,spots:[S("The shrine pool",649,1436,[40],"The small pool next to the bench.")]},
+ {id:"marrow",realm:"pharloom",name:"The Marrow",x:935,y:1310,spots:[S("The eastern lava lake",935,1310,[26,27,28],"Lava Lure. If you keep getting repeats, try a neighbouring molten pool.")]},
+ {id:"docks",realm:"pharloom",name:"Deep Docks",x:1431,y:1464,spots:[S("The lower lava pools",1431,1464,[29,30],"Lava Lure. Gem Chuttle in the pool under the Diving Bell; Lavaslig at the lava fall near the Bellway.")]},
+ {id:"fields",realm:"pharloom",name:"Far Fields",x:2036,y:1340,spots:[
+   S("Sprintmaster Swift's cave",1871,1288,[32],"Inside Sprintmaster Swift's cave (Act 3). Whitewing can bite here too."),
+   S("The eastern lava pools",2201,1392,[31],"Lava Lure, in the eastern lava pools of Far Fields.")]},
+ {id:"shell",realm:"pharloom",name:"Shellwood",x:902,y:1084,spots:[S("The Bellhart approach",902,1084,[37,38,39],"The pond just left of Bellhart.")]},
+ {id:"grey",realm:"pharloom",name:"Greymoor",x:1673,y:1037,spots:[
+   S("The southern pools",1376,1045,[33,34],"Pools east of Bellhart, around Halfway Home."),
+   S("Craw Lake",1970,1029,[35],"Squarb only shows up at Craw Lake in eastern Greymoor — skip the other pools.")]},
+ {id:"wisp",realm:"pharloom",name:"Wisp Thicket",x:1310,y:902,spots:[S("The thicket pool",1310,902,[36],"Find the water inside the thicket and fish from the bank.")]},
+ {id:"sinner",realm:"pharloom",name:"Sinner's Road",x:1673,y:935,spots:[S("The lower pools",1673,935,[49,50],"The low pools under the cages.")]},
+ {id:"bile",realm:"pharloom",name:"Bilewater",x:1871,y:653,spots:[
+   S("The lower muckwater",1893,770,[51,52],"The big lower pools."),
+   S("The Slubberlug pool",1717,660,[53],"Under the wooden platforms in the long pool where Slubberlugs jump out, near the hidden bench."),
+   S("The upper muckwater",2003,528,[54],"Climb to the upper pools. Golsac also appears in the Putrified Ducts.")]},
+ {id:"ducts",realm:"pharloom",name:"Putrified Ducts",x:1761,y:363,spots:[S("The lower channel",1761,363,[55,56],"The stagnant channel right under the Bellway.")]},
+ {id:"pale",realm:"pharloom",name:"Pale Lake",x:2256,y:451,spots:[S("The Fleatopia waters",2256,451,[57,58,59],"The lake next to Fleatopia.")]},
+ {id:"under",realm:"pharloom",name:"Underworks",x:1321,y:759,spots:[S("The Cauldron",1321,759,[43,44],"Lava Lure, in the lava pool at The Cauldron.")]},
+ {id:"halls",realm:"pharloom",name:"High Halls",x:1023,y:275,spots:[S("The upper tower waters",1023,275,[41,42],"The raised pools in the northern part. The in-game map can look blank here, so go by the rooms.")]},
+ {id:"memo",realm:"pharloom",name:"Memorium",x:2223,y:990,spots:[S("The Verdania pools",2223,990,[60],"Pools in the Verdania section; Greenleaf also bites in the present-day Memorium pool.")]},
+ {id:"slab",realm:"pharloom",name:"The Slab",x:660,y:440,spots:[S("Where crust meets stone",660,440,[45],"Head down into the crust section at the very bottom — not the first water inside the prison.")]},
+ {id:"fay",realm:"pharloom",name:"Mount Fay",x:412,y:424,spots:[
+   S("The mountain pools",374,495,[46,47],"Any of the cold pools on the mountain."),
+   S("Brightvein's lake",451,352,[48],"The lake inside Brightvein's cave (Act 3).")]},
+];
+const MILESTONES=[[12,"Reeler's Rite complete + full hint list","Reeler's Rite"],[22,"Lava Lure","Lava Lure"],[36,"Bedchamber Key → Lifeblood Lure","Bedchamber Key"],[60,"Reeler's Memento + Angler","Reeler's Memento"]];
+const placeOfFish={}; PLACES.forEach(p=>p.spots.forEach((s,i)=>s.fish.forEach(n=>placeOfFish[n]={p,i})));
+
+/* ---------------- state ---------------- */
+const LS="reelbug.v1";
+let st={caught:[],missing:false,realm:"pharloom",sel:{pharloom:"moss",sea:"bay"}};
+try{Object.assign(st,JSON.parse(localStorage.getItem(LS)||"{}"))}catch(e){}
+let caught=new Set(st.caught);
+const save=()=>{st.caught=[...caught];try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}};
+const IMG={}; // key -> objectURL
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+
+/* ---------------- IndexedDB ---------------- */
+function db(){return new Promise((res,rej)=>{const r=indexedDB.open("reelbug",1);r.onupgradeneeded=()=>r.result.createObjectStore("assets");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function dbAll(){const d=await db();return new Promise(res=>{const out={};const tx=d.transaction("assets");const s=tx.objectStore("assets");const c=s.openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue()}else res(out)};c.onerror=()=>res(out)})}
+async function dbPut(entries){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction("assets","readwrite");const s=tx.objectStore("assets");entries.forEach(([k,v])=>s.put(v,k));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+async function dbClear(){const d=await db();return new Promise(res=>{const tx=d.transaction("assets","readwrite");tx.objectStore("assets").clear();tx.oncomplete=res})}
+async function loadImages(){
+  Object.values(IMG).forEach(u=>URL.revokeObjectURL(u));for(const k in IMG)delete IMG[k];
+  try{const all=await dbAll();for(const k in all)IMG[k]=URL.createObjectURL(all[k])}catch(e){}
+  const nf=Object.keys(IMG).filter(k=>k.startsWith("fish/")).length,nm=Object.keys(IMG).filter(k=>k.startsWith("maps/")).length;
+  $("#imgStatus").textContent=nf||nm?`${nf} of 60 fish pictures and ${nm} of 2 maps on this phone.`:"No pictures imported yet. Import the images .zip.";
+}
+function keyFor(path){
+  const f=path.split("/").pop().toLowerCase();
+  let m=f.match(/^(\d{1,2})(?:[-_ ].*)?\.(png|jpe?g|webp)$/);
+  if(m&&+m[1]>=1&&+m[1]<=60&&!/screenshot|img_/i.test(path))return "fish/"+String(+m[1]).padStart(2,"0");
+  m=f.match(/^(pharloom|sea)\.(png|jpe?g|webp)$/);if(m)return "maps/"+m[1];
+  return null;
+}
+async function importFiles(files){
+  toast("Importing…","This can take a few seconds");
+  const entries=[];
+  for(const file of files){
+    if(/\.zip$/i.test(file.name)||file.type.includes("zip")){
+      if(!window.JSZip)await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=res;s.onerror=()=>rej(new Error("Couldn't load the unzipper — are you online?"));document.head.appendChild(s)});
+      const zip=await JSZip.loadAsync(file);
+      for(const name of Object.keys(zip.files)){
+        const z=zip.files[name];if(z.dir||/__MACOSX|\/\./.test(name))continue;
+        const k=keyFor(name);if(!k)continue;
+        const ext=name.split(".").pop().toLowerCase();
+        entries.push([k,new Blob([await z.async("arraybuffer")],{type:ext==="png"?"image/png":ext==="webp"?"image/webp":"image/jpeg"})]);
+      }
+    }else{const k=keyFor(file.name);if(k)entries.push([k,file])}
+  }
+  if(!entries.length){toast("Nothing imported","Use the images .zip, or files named 01.png … 60.png, pharloom.jpg, sea.jpg");return}
+  await dbPut(entries);await loadImages();renderAll(true);
+  toast("Pictures imported",`${entries.length} files saved on this phone`);
+}
+
+/* ---------------- map engine ---------------- */
+const wrap=$("#mapWrap"),vp=$("#viewport"),world=$("#world"),nodesEl=$("#nodes");
+let V={x:0,y:0,s:.2},anim=null,mode="home",curPlace=null;
+const R=()=>REALMS[st.realm];
+function vpSize(){return{w:vp.clientWidth,h:vp.clientHeight}}
+function visible(){const {w,h}=vpSize();if(mode==="travel"){const sh=$("#placeSheet").getBoundingClientRect().height;return{w,h:Math.max(140,h-sh+18)}}return{w,h}}
+function fitScale(){const {w,h}=visible();return Math.min(w/R().w,h/R().h)}
+function clamp(){
+  const {w,h}=vpSize(),r=R(),mw=r.w*V.s,mh=r.h*V.s,mx=w*.45,my=h*.45;
+  V.x=mw+2*mx<w?(w-mw)/2:Math.min(mx,Math.max(w-mw-mx,V.x));
+  V.y=mh+2*my<h?(h-mh)/2:Math.min(my,Math.max(h-mh-my,V.y));
+}
+function draw(){
+  world.style.transform=`translate3d(${V.x}px,${V.y}px,0) scale(${V.s})`;
+  for(const n of nodesEl.children){n.style.transform=`translate3d(${V.x+n._x*V.s}px,${V.y+n._y*V.s}px,0)`}
+}
+function target(wx,wy,s){const v=visible();return{x:v.w/2-wx*s,y:v.h/2-wy*s,s}}
+function flyTo(t,dur=650){
+  cancelAnimationFrame(anim);const a={...V},t0=performance.now();
+  const step=now=>{let k=Math.min(1,(now-t0)/dur);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+    V.s=a.s+(t.s-a.s)*k;V.x=a.x+(t.x-a.x)*k;V.y=a.y+(t.y-a.y)*k;draw();if(k<1)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+function overview(dur){const s=fitScale();flyTo({x:(vpSize().w-R().w*s)/2,y:(visible().h-R().h*s)/2,s},dur)}
+function zoomAt(f,cx,cy){const ns=Math.min(2,Math.max(fitScale()*.85,V.s*f));V.x=cx-(cx-V.x)*ns/V.s;V.y=cy-(cy-V.y)*ns/V.s;V.s=ns;clamp();draw()}
+$("#zin").onclick=()=>{const v=visible();cancelAnimationFrame(anim);const t=V.s*1.6,c={x:v.w/2,y:v.h/2};const ns=Math.min(2,t);flyTo({x:c.x-(c.x-V.x)*ns/V.s,y:c.y-(c.y-V.y)*ns/V.s,s:ns},300)};
+$("#zout").onclick=()=>{const v=visible();const ns=Math.max(fitScale()*.85,V.s/1.6),c={x:v.w/2,y:v.h/2};flyTo({x:c.x-(c.x-V.x)*ns/V.s,y:c.y-(c.y-V.y)*ns/V.s,s:ns},300)};
+/* gestures */
+const ptr=new Map();let gStart=null,moved=false,lastTap=0;
+vp.addEventListener("pointerdown",e=>{if(e.target.closest(".mapbtns"))return;cancelAnimationFrame(anim);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;gStart={v:{...V},pts:[...ptr.values()].map(p=>({...p}))}});
+window.addEventListener("pointermove",e=>{
+  if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const pts=[...ptr.values()],r=vp.getBoundingClientRect();
+  if(pts.length===1&&gStart.pts.length===1){const dx=pts[0].x-gStart.pts[0].x,dy=pts[0].y-gStart.pts[0].y;if(Math.hypot(dx,dy)>7)moved=true;if(moved){V.x=gStart.v.x+dx;V.y=gStart.v.y+dy;clamp();draw()}}
+  else if(pts.length>=2){
+    if(gStart.pts.length<2){gStart={v:{...V},pts:pts.map(p=>({...p}))}}
+    moved=true;const [a,b]=pts,[a0,b0]=gStart.pts;
+    const d=Math.hypot(a.x-b.x,a.y-b.y),d0=Math.hypot(a0.x-b0.x,a0.y-b0.y)||1;
+    const cx=(a.x+b.x)/2-r.left,cy=(a.y+b.y)/2-r.top,c0x=(a0.x+b0.x)/2-r.left,c0y=(a0.y+b0.y)/2-r.top;
+    const ns=Math.min(2,Math.max(fitScale()*.85,gStart.v.s*d/d0));
+    V.s=ns;V.x=cx-(c0x-gStart.v.x)*ns/gStart.v.s;V.y=cy-(c0y-gStart.v.y)*ns/gStart.v.s;clamp();draw();
+  }
+},{passive:true});
+const up=e=>{if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);
+  if(ptr.size===0){const now=Date.now();if(!moved&&!e.target.closest(".node")){if(now-lastTap<300){const r=vp.getBoundingClientRect();zoomAt(1.8,e.clientX-r.left,e.clientY-r.top)}lastTap=now}}
+  else gStart={v:{...V},pts:[...ptr.values()].map(p=>({...p}))}};
+window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+vp.addEventListener("click",e=>{if(moved){e.stopPropagation();e.preventDefault()}},true);
+
+/* position the floating map over its slot */
+function placeWrap(){
+  if(mode==="travel"){Object.assign(wrap.style,{top:"0px",left:"0px",width:innerWidth+"px",height:innerHeight+"px"});return}
+  const r=$("#mapSlot").getBoundingClientRect();Object.assign(wrap.style,{top:r.top+"px",left:r.left+"px",width:r.width+"px",height:r.height+"px"});
+}
+
+/* ---------------- rendering ---------------- */
+function counts(p){let t=0,c=0;p.spots.forEach(s=>s.fish.forEach(n=>{t++;if(caught.has(n))c++}));return{t,c}}
+function renderWorld(){
+  const r=R(),src=IMG["maps/"+r.map];
+  world.style.width=r.w+"px";world.style.height=r.h+"px";
+  world.innerHTML=src?`<img src="${src}" alt="">`:`<div class="ph"></div>`;
+  wrap.classList.toggle("noimg",!src);
+  $("#mapHint").textContent=src?"":"Import the images .zip in Settings to see the in-game map";
+}
+function renderNodes(){
+  nodesEl.innerHTML="";
+  if(mode==="home"){
+    PLACES.filter(p=>p.realm===st.realm).forEach(p=>{
+      const {t,c}=counts(p);const n=el("div","node"+(p.id===st.sel[st.realm]?" sel":"")+(c===t?" done":""),`<div class="ring"></div><div class="lbl">${p.name}</div><div class="hit"></div>`);
+      n._x=p.x;n._y=p.y;n.onclick=()=>{if(st.sel[st.realm]===p.id)travel(p);else select(p.id,true)};nodesEl.appendChild(n)});
+  }else{
+    curPlace.spots.forEach((s,i)=>{const done=s.fish.every(n=>caught.has(n));
+      const n=el("div","node pin"+(done?" done":""),`<div class="ring">${i+1}</div><div class="lbl">${s.name}</div><div class="hit"></div>`);
+      n._x=s.x;n._y=s.y;n.onclick=()=>{const t=$("#spot"+i);t&&t.scrollIntoView({behavior:"smooth",block:"start"})};nodesEl.appendChild(n)});
+  }
+  draw();
+}
+function renderRealms(){
+  const box=$("#realms");box.innerHTML="";
+  for(const k of ["pharloom","sea"]){const b=el("button","realm"+(st.realm===k?" on":""),REALMS[k].name);b.onclick=()=>switchRealm(k);box.appendChild(b)}
+}
+function renderList(){
+  const L=$("#list");L.innerHTML="";
+  PLACES.filter(p=>p.realm===st.realm).forEach(p=>{
+    const {t,c}=counts(p);
+    const b=el("button","place"+(p.id===st.sel[st.realm]?" sel":"")+(c===t?" full":""),`<span class="nm">${p.name}</span><span class="pc">${c}/${t}</span>`);
+    b.id="pl-"+p.id;b.onclick=()=>{if(st.sel[st.realm]===p.id)travel(p);else select(p.id,true)};L.appendChild(b)});
+}
+function renderProgress(){
+  const n=caught.size;$("#cnt").textContent=n;$("#barFill").style.width=(n/60*100)+"%";
+  const nx=MILESTONES.find(m=>n<m[0]);$("#nextMs").textContent=nx?`Next reward at ${nx[0]}: ${nx[2]} · ${nx[0]-n} to go`:"All 60 caught — Angler!";
+  $("#msList").innerHTML="<div style='color:var(--ink);margin-bottom:4px'>Rewards from Saltservant Scratch</div>"+MILESTONES.map(m=>`<div class="${n>=m[0]?"got":""}"><b>${m[0]}</b>${m[1]}${n>=m[0]?" ✓":""}</div>`).join("");
+}
+function fishCard(n,showPlace){
+  const [name,l]=FISH[n],src=IMG["fish/"+String(n).padStart(2,"0")];
+  const d=el("button","fish"+(caught.has(n)?" caught":"")+(st.missing&&caught.has(n)?" hide":""),
+    `<div class="ck"></div><div class="im">${src?`<img src="${src}" alt="">`:`<div class="ph2">${n}</div>`}</div><div class="n">No. ${String(n).padStart(2,"0")}</div><div class="nm">${name}</div><div class="lu" style="--c:var(${LURE[l][1]})">${showPlace?placeOfFish[n].p.name:LURE[l][0]}</div>`);
+  d.dataset.n=n;return d;
+}
+function renderPlaceSheet(){
+  const p=curPlace;if(!p)return;const {t,c}=counts(p);
+  $("#psSub").textContent=`${REALMS[p.realm].name} · ${c} of ${t} caught`;$("#psTitle").textContent=p.name;
+  const B=$("#psBody");B.innerHTML="";
+  p.spots.forEach((s,i)=>{
+    const lures=[...new Set(s.fish.map(n=>FISH[n][1]))].map(l=>`<span style="display:inline-flex;align-items:center;gap:5px;font:12px var(--sans);color:var(--muted)"><i style="width:7px;height:7px;border-radius:50%;background:var(${LURE[l][1]})"></i>${LURE[l][0]}</span>`).join(" ");
+    const sec=el("div","spot",`<h3><span class="no">${i+1}</span>${s.name}</h3><p>${s.dir}<br>${lures}</p>`);sec.id="spot"+i;
+    const g=el("div","grid");s.fish.forEach(n=>{const f=fishCard(n);f.onclick=()=>toggle(n);g.appendChild(f)});
+    sec.appendChild(g);B.appendChild(sec)});
+}
+let lureFilter="all";
+function renderAll2(){
+  const chips=$("#lureChips");chips.innerHTML="";
+  [["all","All"],["std","Standard"],["lava","Lava"],["life","Lifeblood"],["miss","Missing"]].forEach(([k,lab])=>{const c=el("button","chip"+(lureFilter===k?" on":""),lab);c.onclick=()=>{lureFilter=k;renderAll2()};chips.appendChild(c)});
+  const q=$("#search").value.trim().toLowerCase(),G=$("#allGrid");G.innerHTML="";
+  for(let n=1;n<=60;n++){const [name,l]=FISH[n],pl=placeOfFish[n].p.name;
+    if(lureFilter==="miss"?caught.has(n):(lureFilter!=="all"&&l!==lureFilter))continue;
+    if(q&&!(name.toLowerCase().includes(q)||pl.toLowerCase().includes(q)||String(n)===q))continue;
+    const f=fishCard(n,true);f.classList.remove("hide");f.onclick=()=>goToFish(n);G.appendChild(f)}
+}
+function renderAll(keepView){renderProgress();renderRealms();renderList();if(!keepView)renderWorld();else{const s=V;renderWorld();V=s}renderNodes();renderPlaceSheet();if($("#allSheet").classList.contains("open"))renderAll2()}
+
+/* ---------------- actions ---------------- */
+function select(id,fly){
+  st.sel[st.realm]=id;save();renderList();renderNodes();
+  const p=PLACES.find(q=>q.id===id);
+  const b=$("#pl-"+id);b&&b.scrollIntoView({block:"nearest",behavior:"smooth"});
+  if(fly)flyTo(target(p.x,p.y,Math.max(fitScale()*1.8,Math.min(R().zoom*.6,V.s<fitScale()*1.5?fitScale()*2.2:V.s))));
+  $("#travel").classList.remove("off");
+}
+function switchRealm(k){if(st.realm===k)return;st.realm=k;save();renderRealms();renderList();renderWorld();renderNodes();
+  const s=fitScale();V={x:(vpSize().w-R().w*s)/2,y:(vpSize().h-R().h*s)/2,s:s*.7};draw();overview(500);
+  setTimeout(()=>select(st.sel[k],true),520)}
+function placeZoom(p){
+  const xs=p.spots.map(s=>s.x),ys=p.spots.map(s=>s.y),v=visible();
+  const bw=Math.max(...xs)-Math.min(...xs)+260,bh=Math.max(...ys)-Math.min(...ys)+220;
+  const s=Math.min(R().zoom,v.w/bw,v.h/bh);return target((Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,s);
+}
+function travel(p,hlFish){
+  curPlace=p;mode="travel";st.sel[p.realm]=p.id;save();
+  $("#travel").classList.add("off");wrap.classList.add("full");placeWrap();
+  renderPlaceSheet();renderNodes();
+  setTimeout(()=>{$("#placeSheet").classList.add("open");$("#psBody").scrollTop=0;
+    setTimeout(()=>{flyTo(placeZoom(p),800);
+      if(hlFish){const f=$(`#psBody .fish[data-n="${hlFish}"]`);if(f){f.scrollIntoView({block:"center",behavior:"smooth"});f.classList.add("hl")}}},60)},380);
+}
+function leave(){
+  if(mode!=="travel")return;mode="home";$("#placeSheet").classList.remove("open");wrap.classList.remove("full");
+  placeWrap();curPlace=null;renderList();renderNodes();
+  setTimeout(()=>{const p=PLACES.find(q=>q.id===st.sel[st.realm]);flyTo(target(p.x,p.y,fitScale()*2.2),600);$("#travel").classList.remove("off")},560);
+}
+function toggle(n){
+  const before=caught.size;if(caught.has(n))caught.delete(n);else caught.add(n);save();
+  document.querySelectorAll(`.fish[data-n="${n}"]`).forEach(f=>f.classList.toggle("caught",caught.has(n)));
+  renderProgress();renderList();renderNodes();
+  if(curPlace){const {t,c}=counts(curPlace);$("#psSub").textContent=`${REALMS[curPlace.realm].name} · ${c} of ${t} caught`}
+  const m=MILESTONES.find(m=>before<m[0]&&caught.size>=m[0]);if(m)toast(`${m[0]} species!`,`Visit Saltservant Scratch: ${m[1]}`);
+}
+function goToFish(n){
+  closeSheet("all");const {p}=placeOfFish[n];
+  if(mode==="travel"&&curPlace!==p){mode="home";$("#placeSheet").classList.remove("open")}
+  if(st.realm!==p.realm){st.realm=p.realm;renderRealms();renderList();renderWorld();renderNodes();overview(0)}
+  setTimeout(()=>travel(p,n),mode==="travel"?0:200);
+}
+let tt;function toast(a,b){const t=$("#toast");t.innerHTML=`<b>${a}</b>${b||""}`;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2800)}
+
+/* sheets */
+function openSheet(k){$("#"+k+"Sheet").classList.add("open");$("#scrim").classList.add("on");if(k==="all")renderAll2()}
+function closeSheet(k){if(k==="place")return leave();$("#"+k+"Sheet").classList.remove("open");$("#scrim").classList.remove("on")}
+$("#btnAll").onclick=()=>openSheet("all");$("#btnSet").onclick=()=>openSheet("set");
+$("#scrim").onclick=()=>{closeSheet("all");closeSheet("set")};
+document.querySelectorAll("[data-x]").forEach(b=>b.onclick=e=>{e.stopPropagation();closeSheet(b.dataset.x)});
+$("#search").oninput=renderAll2;
+document.querySelectorAll(".grab").forEach(g=>{
+  let y0=null,sh;g.addEventListener("pointerdown",e=>{if(e.target.closest("button,input"))return;y0=e.clientY;sh=g.parentElement;sh.style.transition="none"});
+  g.addEventListener("pointermove",e=>{if(y0==null)return;const dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
+  const end=e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;sh.style.transition="";sh.style.transform="";if(dy>90)closeSheet(g.dataset.close)};
+  g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+});
+$("#travel").onclick=()=>travel(PLACES.find(p=>p.id===st.sel[st.realm]));
+$("#btnImport").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{const f=[...e.target.files];e.target.value="";try{await importFiles(f)}catch(err){toast("Import failed",err.message)}};
+$("#swMissing").onclick=()=>{st.missing=!st.missing;save();$("#swMissing").classList.toggle("on",st.missing);renderPlaceSheet()};
+$("#btnReset").onclick=()=>{if(confirm("Untick all fish?")){caught.clear();save();renderAll(true)}};
+$("#btnClearImg").onclick=async()=>{if(confirm("Remove all imported pictures from this phone?")){await dbClear();await loadImages();renderAll()}};
+addEventListener("resize",()=>{placeWrap();clamp();draw()});
+
+/* boot */
+(async()=>{
+  $("#swMissing").classList.toggle("on",st.missing);
+  await loadImages();renderAll();placeWrap();
+  requestAnimationFrame(()=>{placeWrap();overview(0);setTimeout(()=>select(st.sel[st.realm],true),250)});
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+})();
+</script>
+</body>
+</html>
