@@ -1,0 +1,23 @@
+{
+  "name": "Reelbug Atlas",
+  "short_name": "Reelbugs",
+  "description": "Fan-made fishing tracker for Silksong: Sea of Sorrow",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06080b",
+  "theme_color": "#06080b",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
