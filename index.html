@@ -126,6 +126,7 @@ header{display:flex;align-items:center;gap:10px;padding:2px 18px 6px}
 .spot{margin:12px 0 22px}
 .spot h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-family:var(--serif);font-weight:400;font-size:20px}
 .spot h3 .no{width:26px;height:26px;border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font:700 12px var(--sans);flex:none}
+.also{margin:14px 0 8px 2px;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .spot p{margin:0 0 10px 36px;font-size:14px;line-height:1.45;color:#bdb7ac}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media (min-width:560px){.grid{grid-template-columns:repeat(5,1fr)}}
@@ -239,7 +240,7 @@ input.search{width:100%;margin-top:10px;padding:11px 14px;border-radius:12px;bor
 const FISH=[null,
  ["Spindlefin","std"],["Slig","std"],["Squibble","std"],["Flinnlin","std"],["Sea Criggle","std"],["Salt Urchin","std"],["Cuegong","std"],["Shell Hermit","std"],["Pod Hermit","std"],["Cone Hermit","std"],
  ["Red Grendis","std"],["Plasmified Squibble","life"],["Watertokk","life"],["Plasmella","life"],["Sorsha","std"],["Lydra","std"],["Laoma","std"],["Sea Gel","std"],["Plasmified Gel","life"],["Plasmamor","life"],
- ["Grand Sea Gel","std"],["Lady's Veil","std"],["Mosspuggle","std"],["Pendralin","std"],["Chask","std"],["Marrowmunda","lava"],["Borne","lava"],["Chuttle","lava"],["Gem Chuttle","lava"],["Lavaslig","lava"],
+ ["Grand Sea Gel","std"],["Lady's Veil","std"],["Mosspuggle","std"],["Pendralin","std"],["Chask","lava"],["Marrowmunda","lava"],["Borne","lava"],["Chuttle","lava"],["Gem Chuttle","lava"],["Lavaslig","lava"],
  ["Skurklin","lava"],["Salornia","std"],["Greyleaf","std"],["Raggle","std"],["Squarb","std"],["Ooglig","std"],["Pondpollo","std"],["Splinterswim","std"],["Mandara","std"],["Servitor Lis","std"],
  ["Gildspindle","std"],["Engel","std"],["Smelg","lava"],["Shardfin","lava"],["Crust Urchin","std"],["Okara-kara","std"],["Mneminite","std"],["Mnemonodite","std"],["Scutter","std"],["Mucklip","std"],
  ["Squittle","std"],["Morg","std"],["Scradlug","std"],["Golsac","std"],["Spit Squittle","std"],["Gorrag","std"],["Whitewing","std"],["Fleur","std"],["Floonid","std"],["Greenleaf","std"]];
@@ -248,43 +249,43 @@ const REALMS={
  pharloom:{name:"Pharloom",map:"pharloom",w:2496,h:1792,zoom:0.62,bg:"#020202"},
  sea:{name:"Sea of Sorrow",map:"sea",w:1600,h:1270,zoom:0.85,bg:"#050912"}
 };
-const S=(name,x,y,fish,dir)=>({name,x,y,fish,dir});
+const S=(name,x,y,fish,dir,also=[])=>({name,x,y,fish,dir,also});
 const PLACES=[
- {id:"bay",realm:"sea",name:"Pharloom Bay",x:200,y:430,spots:[S("The waterfront",200,430,[2,3,5],"Cast from the shore next to the submarine landing.")]},
- {id:"clambite",realm:"sea",name:"Clambite Cove",x:850,y:262,spots:[S("Seaswimmer mooring",850,262,[6,11],"Fish right beside where the submarine moors. Red Grendis can also turn up at The Pillars and near Hatchery Rock.")]},
- {id:"reef",realm:"sea",name:"Sharpshoal Reef",x:690,y:470,spots:[S("The middle reef",690,470,[8,9,10],"The central waters of the reef hold all three hermits.")]},
- {id:"pillars",realm:"sea",name:"The Pillars",x:855,y:680,spots:[S("Open sea at the mooring",855,680,[1,7],"Cast into open water from the Seaswimmer's mooring. Spindlefin also appears around Twin Isles.")]},
- {id:"manor",realm:"sea",name:"Saltbreak Manor",x:575,y:668,spots:[S("The right-hand gazebo",575,668,[4],"Follow the manor's shore to the far-right gazebo and cast into the sea. The locked upstairs room (Bedchamber Key, 36 species) holds the Lifeblood Lure.")]},
- {id:"gamorga",realm:"sea",name:"Gamorga",x:1338,y:234,spots:[S("Submarine dock",1338,234,[12,13,14],"Surface water at the dock. These three only bite on the Lifeblood Lure.")]},
+ {id:"bay",realm:"sea",name:"Pharloom Bay",x:200,y:430,spots:[S("The waterfront",200,430,[2,3,5],"Any water around Pharloom Bay; the coast by the submarine landing works well.")]},
+ {id:"clambite",realm:"sea",name:"Clambite Cove",x:850,y:262,spots:[S("Seaswimmer mooring",850,262,[6,11],"Anywhere in the cove. Salt Urchin bites best in the water outside the Salty Shell.",[3,5])]},
+ {id:"reef",realm:"sea",name:"Sharpshoal Reef",x:690,y:470,spots:[S("The middle reef",690,470,[8,9,10],"Water inside the reef walls. Cone and Pod Hermit in the central part; Shell Hermit also in the outer water near the submarine landing.")]},
+ {id:"pillars",realm:"sea",name:"The Pillars",x:855,y:680,spots:[S("Open sea at the mooring",855,680,[1,7],"Cast near the Seaswimmer's mooring. Spindlefin also lives around Twin Isles.",[11])]},
+ {id:"manor",realm:"sea",name:"Saltbreak Manor",x:575,y:668,spots:[S("The right-hand gazebo",575,668,[4],"Either body of water around the manor; the far-right gazebo is easiest. The locked upstairs room (Bedchamber Key, 36 species) holds the Lifeblood Lure.",[7,3])]},
+ {id:"gamorga",realm:"sea",name:"Gamorga",x:1338,y:234,spots:[S("Submarine dock",1338,234,[12,13,14],"Surface water near the submarine landing. These three only bite on the Lifeblood Lure.")]},
  {id:"depths",realm:"sea",name:"Drowned Depths",x:760,y:1010,spots:[
-   S("The upper kelp caves",708,904,[15,16,17,18,19,20],"Upper waters and kelp chambers near the landing. Standard lure for Sorsha, Lydra, Laoma and Sea Gel; Lifeblood Lure for Plasmified Gel and Plasmamor."),
-   S("The deepest pool",835,1212,[21,22],"The large pool at the very bottom, on the standard lure. Using the Lifeblood Lure here calls the secret boss Plasmidia instead.")]},
- {id:"moss",realm:"pharloom",name:"Moss Grotto",x:330,y:1392,spots:[S("The bottom-left pool",330,1392,[23,24,25],"The lake in the south-west room. Chask bites here on the standard lure (its lava spots need the Lava Lure).")]},
- {id:"weave",realm:"pharloom",name:"Weavenest Atla",x:649,y:1436,spots:[S("The shrine pool",649,1436,[40],"The small pool next to the bench.")]},
- {id:"marrow",realm:"pharloom",name:"The Marrow",x:935,y:1310,spots:[S("The eastern lava lake",935,1310,[26,27,28],"Lava Lure. If you keep getting repeats, try a neighbouring molten pool.")]},
- {id:"docks",realm:"pharloom",name:"Deep Docks",x:1431,y:1464,spots:[S("The lower lava pools",1431,1464,[29,30],"Lava Lure. Gem Chuttle in the pool under the Diving Bell; Lavaslig at the lava fall near the Bellway.")]},
+   S("The upper kelp caves",708,904,[15,16,17,18,19,20],"Upper waters near the landing and the early kelp chambers. Standard lure for Sorsha, Lydra, Laoma and Sea Gel; Lifeblood Lure for Plasmified Gel and Plasmamor (further into the calm pools)."),
+   S("The deepest pool",835,1212,[21,22],"The large pool at the very bottom, on the standard lure (one guide also lists Lady's Veil up top). Using the Lifeblood Lure here calls the secret boss Plasmidia instead.")]},
+ {id:"moss",realm:"pharloom",name:"Moss Grotto",x:330,y:1392,spots:[S("The bottom-left pool",330,1392,[23,24],"The big lake in the south-west room, or Bonegrave just left of Bone Bottom. Some guides say Chask also bites here on the standard lure.",[25])]},
+ {id:"weave",realm:"pharloom",name:"Weavenest Atla",x:649,y:1436,spots:[S("The shrine pool",649,1436,[40],"The small pool next to the bench, in the grassy room on the way to the Moss Mother duo.")]},
+ {id:"marrow",realm:"pharloom",name:"The Marrow",x:935,y:1310,spots:[S("The eastern lava lake",935,1310,[25,26,27,28],"Lava Lure, any lava here. If you keep getting repeats, try a neighbouring molten pool.")]},
+ {id:"docks",realm:"pharloom",name:"Deep Docks",x:1431,y:1464,spots:[S("The lower lava pools",1431,1464,[29,30],"Lava Lure. Gem Chuttle in the lava below the Diving Bell (by the Forge Daughter's shop); Lavaslig at the lava fall near the Bellway.",[28])]},
  {id:"fields",realm:"pharloom",name:"Far Fields",x:2036,y:1340,spots:[
-   S("Sprintmaster Swift's cave",1871,1288,[32],"Inside Sprintmaster Swift's cave (Act 3). Whitewing can bite here too."),
-   S("The eastern lava pools",2201,1392,[31],"Lava Lure, in the eastern lava pools of Far Fields.")]},
- {id:"shell",realm:"pharloom",name:"Shellwood",x:902,y:1084,spots:[S("The Bellhart approach",902,1084,[37,38,39],"The pond just left of Bellhart.")]},
+   S("Sprintmaster Swift's cave",1871,1288,[32],"Act 3: from the furthest east bench, go into Sprintmaster Swift's building and fish the water further right.",[57]),
+   S("The lava pools",2201,1392,[31],"Lava Lure, any lava pool at the bottom of Far Fields. Easiest where the Fourth Chorus fight takes place.",[44])]},
+ {id:"shell",realm:"pharloom",name:"Shellwood",x:902,y:1084,spots:[S("The Bellhart approach",902,1084,[37,38,39],"The pond just left of Bellhart, by the Bell Beast station. Splinterswim and Mandara also bite elsewhere in Shellwood.",[49])]},
  {id:"grey",realm:"pharloom",name:"Greymoor",x:1673,y:1037,spots:[
-   S("The southern pools",1376,1045,[33,34],"Pools east of Bellhart, around Halfway Home."),
-   S("Craw Lake",1970,1029,[35],"Squarb only shows up at Craw Lake in eastern Greymoor — skip the other pools.")]},
- {id:"wisp",realm:"pharloom",name:"Wisp Thicket",x:1310,y:902,spots:[S("The thicket pool",1310,902,[36],"Find the water inside the thicket and fish from the bank.")]},
- {id:"sinner",realm:"pharloom",name:"Sinner's Road",x:1673,y:935,spots:[S("The lower pools",1673,935,[49,50],"The low pools under the cages.")]},
+   S("Halfway Home pools",1376,1045,[33,34],"Pools around Halfway Home and the Bellhart approach. Any water in the city works.",[49]),
+   S("Craw Lake",1970,1029,[35],"Squarb only shows up at Craw Lake in far-east Greymoor, where the Craws are. Skip the other pools.")]},
+ {id:"wisp",realm:"pharloom",name:"Wisp Thicket",x:1310,y:902,spots:[S("The thicket pool",1310,902,[36],"The only water here, on the left side.",[49])]},
+ {id:"sinner",realm:"pharloom",name:"Sinner's Road",x:1673,y:935,spots:[S("The lower pools",1673,935,[49,50],"Any water along the road, below the cages.",[52])]},
  {id:"bile",realm:"pharloom",name:"Bilewater",x:1871,y:653,spots:[
-   S("The lower muckwater",1893,770,[51,52],"The big lower pools."),
-   S("The Slubberlug pool",1717,660,[53],"Under the wooden platforms in the long pool where Slubberlugs jump out, near the hidden bench."),
-   S("The upper muckwater",2003,528,[54],"Climb to the upper pools. Golsac also appears in the Putrified Ducts.")]},
- {id:"ducts",realm:"pharloom",name:"Putrified Ducts",x:1761,y:363,spots:[S("The lower channel",1761,363,[55,56],"The stagnant channel right under the Bellway.")]},
- {id:"pale",realm:"pharloom",name:"Pale Lake",x:2256,y:451,spots:[S("The Fleatopia waters",2256,451,[57,58,59],"The lake next to Fleatopia.")]},
- {id:"under",realm:"pharloom",name:"Underworks",x:1321,y:759,spots:[S("The Cauldron",1321,759,[43,44],"Lava Lure, in the lava pool at The Cauldron.")]},
- {id:"halls",realm:"pharloom",name:"High Halls",x:1023,y:275,spots:[S("The upper tower waters",1023,275,[41,42],"The raised pools in the northern part. The in-game map can look blank here, so go by the rooms.")]},
- {id:"memo",realm:"pharloom",name:"Memorium",x:2223,y:990,spots:[S("The Verdania pools",2223,990,[60],"Pools in the Verdania section; Greenleaf also bites in the present-day Memorium pool.")]},
- {id:"slab",realm:"pharloom",name:"The Slab",x:660,y:440,spots:[S("Where crust meets stone",660,440,[45],"Head down into the crust section at the very bottom — not the first water inside the prison.")]},
+   S("The main pools",1893,770,[51,52],"The larger main pools. Anywhere in Bilewater works.",[50]),
+   S("The Slubberlug pool",1717,660,[53],"The long room on the north-east side where Slubberlugs jump out at you, on the way to the hidden bench. A Mask Shard waits at the end."),
+   S("The upper muckwater",2003,528,[54],"The upper muckwater pools, and the water between Bilewater and Pharloom Bay.")]},
+ {id:"ducts",realm:"pharloom",name:"Putrified Ducts",x:1761,y:363,spots:[S("The lower channel",1761,363,[55,56],"The low water just east of the Bellway. Gorrag also further right.",[54])]},
+ {id:"pale",realm:"pharloom",name:"Pale Lake",x:2256,y:451,spots:[S("The Fleatopia waters",2256,451,[57,58,59],"Anywhere around the lake next to Fleatopia.")]},
+ {id:"under",realm:"pharloom",name:"Underworks",x:1321,y:759,spots:[S("The Cauldron",1321,759,[43,44],"Lava Lure, in the lava pools at the bottom of the eastern part (The Cauldron).")]},
+ {id:"halls",realm:"pharloom",name:"High Halls",x:1023,y:275,spots:[S("The upper tower waters",1023,275,[41,42],"Raised pools in the northern part; the closest is near the Ventrica lift. The in-game map can look blank here.")]},
+ {id:"memo",realm:"pharloom",name:"Memorium",x:2223,y:990,spots:[S("The Verdania greenhouse",2223,990,[60],"The greenhouse pools in the Verdania section, just below the Ventrica. Also in the present-day Memorium pool.")]},
+ {id:"slab",realm:"pharloom",name:"The Slab",x:660,y:440,spots:[S("Where crust meets stone",660,440,[45],"The pool at the very bottom of The Slab, below the Bellway. Not the first water inside the prison.")]},
  {id:"fay",realm:"pharloom",name:"Mount Fay",x:412,y:424,spots:[
-   S("The mountain pools",374,495,[46,47],"Any of the cold pools on the mountain."),
-   S("Brightvein's lake",451,352,[48],"The lake inside Brightvein's cave (Act 3).")]},
+   S("The mountain pools",374,495,[46,47],"Any of the icy pools on the mountain."),
+   S("Brightvein's lake",451,352,[48],"The lake inside Brightvein (Act 3, needs Silk Soar).")]},
 ];
 const MILESTONES=[[12,"Reeler's Rite complete + full hint list","Reeler's Rite"],[22,"Lava Lure","Lava Lure"],[36,"Bedchamber Key → Lifeblood Lure","Bedchamber Key"],[60,"Reeler's Memento + Angler","Reeler's Memento"]];
 const placeOfFish={}; PLACES.forEach(p=>p.spots.forEach((s,i)=>s.fish.forEach(n=>placeOfFish[n]={p,i})));
@@ -557,7 +558,9 @@ function renderPlaceSheet(){
     const lures=[...new Set(s.fish.map(n=>FISH[n][1]))].map(l=>`<span style="display:inline-flex;align-items:center;gap:5px;font:12.5px var(--sans);color:var(--muted)"><i style="width:7px;height:7px;border-radius:50%;background:var(${LURE[l][1]})"></i>${LURE[l][0]}</span>`).join(" ");
     const sec=el("div","spot",`<h3><span class="no">${i+1}</span>${s.name}</h3><p>${s.dir}<br>${lures}</p>`);sec.id="spot"+i;
     const g=el("div","grid");fl.forEach(n=>{const f=fishCard(n);f.onclick=()=>toggle(n);g.appendChild(f)});
-    sec.appendChild(g);B.appendChild(sec)});
+    sec.appendChild(g);
+    const al=(s.also||[]).filter(match);if(al.length){sec.appendChild(el("div","also","Also bites here"));const g2=el("div","grid");al.forEach(n=>{const f=fishCard(n,true);f.onclick=()=>toggle(n);g2.appendChild(f)});sec.appendChild(g2)}
+    B.appendChild(sec)});
 }
 let lureFilter="all";
 function renderAllSheet(){
